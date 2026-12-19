@@ -1,0 +1,56 @@
+plugins { id 'com.android.application' version '8.7.3' }
+
+android {
+    namespace 'cn.young.livetv'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'cn.young.livetv'
+        minSdk 23
+        targetSdk 34
+        versionCode 6
+        versionName '2.2.0'
+    }
+    buildFeatures { buildConfig true }
+    sourceSets.debug.assets.srcDir("$rootDir/build/sample")
+    flavorDimensions 'device'
+    productFlavors {
+        phone {
+            dimension 'device'
+            buildConfigField 'boolean', 'TV', 'false'
+            manifestPlaceholders = [orientation:'portrait', label:'流光直播']
+        }
+        tv {
+            dimension 'device'
+            applicationIdSuffix '.tv'
+            buildConfigField 'boolean', 'TV', 'true'
+            manifestPlaceholders = [orientation:'landscape', label:'流光直播 TV']
+        }
+    }
+    signingConfigs {
+        localRelease {
+            def secret = rootProject.file('signing/password.txt')
+            if (secret.exists()) {
+                storeFile rootProject.file('signing/live.p12')
+                storePassword secret.text.trim()
+                keyAlias 'live'
+                keyPassword secret.text.trim()
+            }
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.localRelease
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+}
+dependencies {
+    implementation 'androidx.media3:media3-exoplayer:1.5.1'
+    implementation 'androidx.media3:media3-datasource:1.5.1'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.5.1'
+    implementation 'androidx.media3:media3-exoplayer-dash:1.5.1'
+    implementation 'androidx.media3:media3-exoplayer-rtsp:1.5.1'
+    implementation 'androidx.media3:media3-ui:1.5.1'
+}

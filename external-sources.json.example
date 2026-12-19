@@ -1,0 +1,51 @@
+{
+  "enabled": true,
+  "includeInPlaylists": true,
+  "updateOnStartup": true,
+  "sources": [
+    {
+      "name": "示例订阅源",
+      "group": "未分组",
+      "enabled": true,
+      "mode": "subscription",
+      "m3u8Url": "",
+      "webUrl": "",
+      "subscriptionUrl": "https://example.com/playlist.m3u",
+      "parsedChannels": null,
+      "autoRefresh": true,
+      "refreshInterval": 1440,
+      "updateOnStartup": true,
+      "lastUpdated": null
+    },
+    {
+      "name": "示例频道",
+      "group": "体育",
+      "webUrl": "https://example.com/channel.html",
+      "m3u8Url": "",
+      "enabled": true,
+      "autoRefresh": true,
+      "refreshInterval": 60,
+      "updateOnStartup": true,
+      "extractOptions": {
+        "waitTime": 5000,
+        "headless": true
+      },
+      "lastUpdated": null
+    }
+  ],
+  "lastGlobalUpdate": null,
+  "_comments": {
+    "内置订阅源说明": "内置的「精选频道」订阅由程序启动时自动播种，无需（也不要）手工写进本文件",
+    "updateOnStartup": "重启时是否更新（全局控制平台抓取源，单个控制外部源，默认true）",
+    "autoRefresh": "是否自动刷新该源（默认true）",
+    "refreshInterval": "自动刷新间隔（分钟，默认60）",
+    "mode": "源模式：direct(直连) / fetch(抓取) / subscription(订阅m3u播放列表)",
+    "userAgent": "订阅模式：拉订阅用的 User-Agent（可选，留空用默认浏览器 UA；有些订阅要特定 UA 才返回列表）",
+    "playWithUserAgent": "订阅模式：为 true 时给本源 http(s) 频道补 #EXTVLCOPT:http-user-agent（频道自带 UA 的不变；带请求头的频道不进 TXT 订阅）",
+    "catchupSource": "订阅模式：回看模板（可选），订阅里没写回看的频道按它回看，例：&playseek=${(b)yyyyMMddHHmmss}-${(e)yyyyMMddHHmmss}；订阅自己写了模板的频道不变",
+    "catchupDays": "订阅模式：回看天数（可选，1-365），和 catchupSource 一起用",
+    "catchup": "订阅模式：填 none 时订阅里没写回看的频道标成不支持回看，播放器不显示回看入口",
+    "fetchTimeout": "订阅模式：拉订阅的超时（秒，可选，默认 15，范围 5-120），从发起请求算到列表下载完；订阅大或服务器慢时调大",
+    "fetchRetries": "订阅模式：超时/断连/5xx 失败后再试几次（可选，默认 0，最多 3）；raw.githubusercontent.com 地址本来就会换镜像线路，不叠加"
+  }
+}

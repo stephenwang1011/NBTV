@@ -1,0 +1,101 @@
+name: Build Android APKs and source archives
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and package
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install service dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Check service code
+        shell: bash
+        run: |
+          node --check app.js
+          node --check utils/live.js
+          node --check utils/liveStats.js
+          node scripts/test-direct-only.mjs
+          node scripts/test-live.mjs
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Create temporary release signing key
+        working-directory: LiveTV
+        shell: bash
+        run: |
+          mkdir -p signing
+          printf '%s\n' "${RANDOM}${RANDOM}${RANDOM}${RANDOM}" > signing/password.txt
+          keytool -genkeypair -alias live -keystore signing/live.p12 -storetype PKCS12 \
+            -storepass:file signing/password.txt -keypass:file signing/password.txt \
+            -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=NBTV CI"
+
+      - name: Build phone and TV release APKs
+        working-directory: LiveTV
+        run: gradle --no-daemon --stacktrace assembleRelease
+
+      - name: Verify APKs
+        working-directory: LiveTV
+        shell: pwsh
+        run: ./verify.ps1
+
+      - name: Publish latest APKs to Pgyer
+        env:
+          PGYER_API_KEY: ${{ secrets.PGYER_API_KEY }}
+          PGYER_DELETE_OLD: 'true'
+        run: node scripts/pgyer-release.mjs
+
+      - name: Create source archives
+        shell: bash
+        run: |
+          mkdir -p release
+          git archive --format=zip --output=release/NBTV-android-source.zip HEAD -- LiveTV
+          git archive --format=zip --output=release/NBTV-service-source.zip HEAD -- . ':(exclude)LiveTV'
+
+      - name: Collect release files
+        shell: bash
+        run: |
+          cp LiveTV/dist/LiveTV-phone-*.apk release/
+          cp LiveTV/dist/LiveTV-tv-*.apk release/
+          sha256sum release/* > release/SHA256SUMS.txt
+          ls -lh release
+
+      - name: Upload APKs and source archives
+        uses: actions/upload-artifact@v4
+        with:
+          name: NBTV-${{ github.sha }}
+          path: release/
+          if-no-files-found: error
+          retention-days: 30
